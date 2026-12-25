@@ -34,7 +34,7 @@ void MackeyGlass::compute_timeseries(int length, Matrixd& input, Matrixd &output
     }
     */
     
-    std::ifstream in_file("/Users/admin/Documents/Software/Projects/ESN/ESN/MackeyGlass.txt");
+    std::ifstream in_file("MackeyGlass.txt");
     
     if (in_file.fail())
     {
@@ -42,8 +42,12 @@ void MackeyGlass::compute_timeseries(int length, Matrixd& input, Matrixd &output
         exit(EXIT_FAILURE);
     }
     
-    for (int i = 0; i < length; i++)
-        in_file >> output(0, i);
+    for (int i = 0; i < length; i++) {
+        if (!(in_file >> output(0, i)) || !std::isfinite(output(0, i))) {
+            std::cerr << "MackeyGlass: invalid or insufficient input at row " << i << std::endl;
+            exit(EXIT_FAILURE);
+        }
+    }
     
     /*
     int hist_len = tau / deltat;
