@@ -1,0 +1,172 @@
+\documentclass[11pt,a4paper]{article}
+% Standalone source: compile twice with pdflatex.
+% Standard Computer Modern Type 1 maps also work in minimal TeX installations.
+\ifdefined\pdfmapfile
+\pdfmapfile{=cm.map}
+\pdfmapfile{+cmextra.map}
+\pdfmapfile{+latxfont.map}
+\pdfmapfile{+symbols.map}
+\fi
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,tabularx,array}
+\usepackage[a4paper,top=24mm,bottom=25mm,left=25mm,right=25mm,headheight=15pt]{geometry}
+\usepackage{microtype,xcolor,fancyhdr,titlesec,enumitem,tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing}
+\pgfplotsset{compat=1.18,every axis/.append style={font=\small,
+  tick label style={font=\footnotesize},label style={font=\small},
+  axis line style={black!60}, grid=major, grid style={black!10},
+  legend style={font=\small,draw=none},width=.86\linewidth,height=5.8cm}}
+\definecolor{ink}{HTML}{172C43}
+\definecolor{teal}{HTML}{137A80}
+\definecolor{ochre}{HTML}{B36C35}
+\definecolor{muted}{HTML}{536273}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,breaklinks=true]{hyperref}
+\usepackage{url}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt plus 1pt}
+\setlength{\textfloatsep}{11pt}
+\setlength{\intextsep}{11pt}
+\setlist[itemize]{leftmargin=*,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=*,itemsep=3pt,topsep=3pt}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{.75em}{}
+\titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{16pt plus 2pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt plus 1pt}{4pt}
+\newtheorem{proposition}{Proposition}[section]
+\theoremstyle{definition}
+\newtheorem{example}{Worked example}[section]
+\newtheorem{definition}{Definition}[section]
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\trans}{^{\mathsf T}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\note}[2]{%
+  \par\smallskip\noindent\textcolor{teal}{\rule{\linewidth}{0.8pt}}%
+  \par\textbf{\color{ink}#1.}\ #2\par\noindent\textcolor{teal}{\rule{\linewidth}{0.5pt}}\par\smallskip}
+\raggedbottom
+\emergencystretch=2em
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}\textsc{Mathematical study notes}}
+\fancyhead[R]{\small\color{muted}\shorttitle}
+\fancyfoot[L]{\small\color{muted} Repository companion}
+\fancyfoot[R]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\newcommand{\shorttitle}{Recurrent-state models}
+\hypersetup{pdftitle={Echo state networks},pdfauthor={Adam James Sheppard}}
+
+\begin{document}
+\thispagestyle{empty}
+\vspace*{10mm}
+{\color{teal}\rule{\linewidth}{2.2pt}}\par
+\vspace{8mm}
+{\large\textsc{\color{muted} Mathematical study notes}}\par
+\vspace{12mm}
+{\fontsize{31}{37}\selectfont\bfseries\color{ink} Echo state networks\par}
+\vspace{4mm}
+{\Large\color{muted} A mathematical introduction to recurrent reservoirs, memory and linear readouts\par}
+\vspace{12mm}
+{\large Adam James Sheppard\par}
+{\small Repository companion \quad / \quad December 2026\par}
+\vspace{12mm}
+\begin{center}
+\color{ink}\Large
+\[
+r_{n+1}=(1-\alpha)r_n+\alpha\tanh(Ar_n+Bu_n+b).
+\]
+\end{center}
+\vspace{5mm}
+\noindent\textbf{\color{teal}Scope.} Introduces the legacy C++ reservoir implementation, its mathematical design and the limits of the historical examples. Existing third-party attribution is preserved.
+\vfill
+{\small\color{muted}\textbf{Repository}\par
+\href{https://github.com/AdamJamesSheppard/EchoStateNetwork}{\texttt{GitHub repository}}\par
+\vspace{2mm}
+This introductory monograph is an educational companion to the code and research record. Analytic examples and previously reported numerical observations are identified separately. No new scientific qualification is implied.}
+\par\vspace{5mm}{\color{teal}\rule{\linewidth}{0.8pt}}
+\clearpage
+\tableofcontents
+\clearpage
+
+\section{A dynamical system with memory}
+A feedforward model gives an output from a single input vector. A recurrent model introduces a state variable whose evolution depends on previous states and current inputs. In a reservoir network the internal weights are usually fixed, while the output map is learnt from examples. This is convenient where the task requires memory of a time series rather than a static input--output relation.
+
+Write $r_n\in\R^q$, $u_n\in\R^d$ and $z_n\in\R^p$. One leaky formulation is
+\[
+r_{n+1}=(1-\alpha)r_n+\alpha\tanh(Ar_n+Bu_n+b),
+\quad \widehat z_{n+1}=W\begin{pmatrix}1\\u_n\\r_{n+1}\end{pmatrix}.
+\]
+Here $A$ couples reservoir units, $B$ injects observations and $\alpha$ determines the rate at which internal state is replaced. The formula describes a standard model family; implementations vary in the exact readout features, indexing, biases and leak convention.
+
+\section{Memory, contraction and washout}
+Suppose two reservoir states are supplied with identical subsequent inputs. Since the derivative of $\tanh$ has magnitude at most one, the componentwise activation is 1-Lipschitz in Euclidean norm. We obtain
+\[
+\norm{r_{n+1}-s_{n+1}}\le
+(1-\alpha+\alpha\norm A_2)\norm{r_n-s_n}.
+\]
+When $\norm A_2<1$, the initial-state difference decays geometrically. This is a sufficient condition for the echo-state property, under bounded input histories and the stated recurrence. A stable-looking simulation does not establish that property, and normalising spectral radius is a heuristic unless further conditions justify it.
+
+The scalar linear reservoir $r_{n+1}=a r_n+u_n$, $|a|<1$, gives a transparent calculation:
+\[
+r_n=a^nr_0+\sum_{j=0}^{n-1}a^j u_{n-1-j}.
+\]
+The coefficient $a^j$ describes memory of the input $j$ steps in the past. Long memory is associated with slow decay, which may be undesirable when the signal changes quickly.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[xlabel={Lag $j$},ylabel={Memory coefficient $a^j$},xmin=0,xmax=20,ymin=0,ymax=1.05,legend pos=north east]
+\addplot[teal,thick,domain=0:20,samples=80]{.5^x};\addlegendentry{$a=0.5$}
+\addplot[ochre,thick,domain=0:20,samples=80]{.9^x};\addlegendentry{$a=0.9$}
+\end{axis}
+\end{tikzpicture}
+\caption{Analytic memory decay in a scalar linear reservoir. A nonlinear reservoir can behave differently.}
+\end{figure}
+
+\section{The learning problem}
+Let $X$ contain the collected reservoir feature columns after an initial washout and $Y$ contain target columns. The least-squares readout solves
+\[
+\min_W \norm{WX-Y}_F^2+\lambda\norm W_F^2.
+\]
+For positive $\lambda$, the unique solution satisfies $W(XX\trans+\lambda I)=YX\trans$. Solving the linear system is normally more reliable than explicitly inverting the Gram matrix. A large reservoir is not necessarily advantageous: the feature matrix can become ill-conditioned, and a fixed amount of training data may constrain the effective dimension.
+
+\begin{example}
+For one feature with observations $X=(1,2)$ and targets $Y=(2,3)$, the ridge coefficient is
+\[
+ w=\frac{1\cdot2+2\cdot3}{1^2+2^2+\lambda}=\frac8{5+\lambda}.
+\]
+At $\lambda=1$ the coefficient equals $4/3$. The penalty shrinks the coefficient and changes the prediction for a new input of value 3 to 4.
+\end{example}
+
+\section{Delayed dynamics as a benchmark}
+The commonly used Mackey--Glass model is a delay differential equation \cite{mackey}:
+\[
+\dot x(t)=\frac{\beta x(t-\tau)}{1+x(t-\tau)^m}-\gamma x(t).
+\]
+An initial scalar alone is insufficient to solve the equation: a history on $[-\tau,0]$ is needed. The delayed feedback can yield complex oscillatory dynamics. A reservoir approximating samples needs memory over a suitable time range, and benchmark results depend on the chosen history, delay, sampling interval, parameters and forecast horizon.
+
+The historic implementation also contains a recursive nonlinear sequence example. It should be described according to the recurrence actually enacted by the code rather than assuming it is a particular standard NARMA benchmark. Different recurrences, sequence lengths and normalisations can materially change error scores.
+
+\clearpage
+\section{Reading the C++ repository}
+The legacy implementation contains \path{ESN/ESN.cpp}, example drivers and Mackey--Glass data loading. The earlier maintenance changed hard-coded paths into portable inputs and added explicit handling for incomplete or non-finite data. Those changes address reproducibility and error handling while retaining the historical algorithm. The C++ numerical build was not verified because the required Eigen dependency was unavailable in the testing environment. Consequently this chapter presents mathematical foundations and the structure of the implementation; it does not claim a new measured ESN benchmark.
+
+The original source contains third-party attribution. It is retained; this educational companion does not claim authorship of the original implementation or supersede its licence.
+\section{Exercises for a reliable experiment}
+\begin{enumerate}
+\item Derive the ridge equations for an unpenalised intercept by centring the feature and target columns.
+\item Show why choosing $a=1$ in the scalar recurrence removes decay of differences due to initial state.
+\item Compare chronological one-step and autonomous forecast error on the same held-out history, with separate training scales. State the sampling interval and exact delayed equation.
+\end{enumerate}
+
+\begin{thebibliography}{99}
+\bibitem{gauthier} D. J. Gauthier, E. Bollt, A. Griffith and W. A. S. Barbosa (2021). Next generation reservoir computing. \emph{Nature Communications}, 12, 5564. \href{https://doi.org/10.1038/s41467-021-25801-2}{DOI: 10.1038/s41467-021-25801-2.}
+\bibitem{mackey} M. C. Mackey and L. Glass (1977). Oscillation and chaos in physiological control systems. \emph{Science}, 197, 287--289. \href{https://doi.org/10.1126/science.267326}{DOI: 10.1126/science.267326.}
+\end{thebibliography}
+\end{document}
